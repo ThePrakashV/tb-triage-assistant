@@ -355,14 +355,3 @@ Uploaded images are written to `data/scans/` and indexed in `data/history.db`. I
 
 This project began as a rework of an earlier TB detection prototype by another author and has since been rewritten with a different architecture, evaluation protocol, and application layer.
 
-## License
-
-Released under the [MIT License](LICENSE).
-
----
-
-<div align="center">
-
-Built by [Prakash V](https://github.com/ThePrakashV)
-
-</div>
