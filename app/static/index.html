@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TB Triage Assistant v2</title>
+<style>
+  body{font-family:system-ui,sans-serif;max-width:1000px;margin:auto;padding:16px;background:#0f1720;color:#e8eef4}
+  .card{background:#1a2531;border-radius:10px;padding:16px;margin:12px 0}
+  .imgs{display:flex;gap:12px;flex-wrap:wrap}
+  .imgs img{width:420px;max-width:100%;height:auto;align-self:flex-start;border-radius:6px}
+  button{padding:8px 16px;cursor:pointer;border-radius:6px;border:0;margin-right:6px}
+  .badge{display:inline-block;padding:6px 14px;border-radius:20px;font-weight:600}
+  .low{background:#1f6f43}.review{background:#9a6b00}.tb{background:#a32626}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  td,th{padding:6px;border-bottom:1px solid #2c3a49;text-align:left}
+  small,.muted{color:#9fb0c0}
+  a{color:#7cc4ff}
+</style>
+</head>
+<body>
+<h1>TB Triage Assistant v2</h1>
+<small>Research / education demo. Not a medical diagnosis. A doctor must review every X-ray.</small>
+<p class="muted" id="health"></p>
+
+<div class="card">
+  <input type="file" id="file" accept="image/*">
+  <button id="go">Analyze</button>
+  <div id="out" hidden>
+    <h2><span id="badge" class="badge"></span></h2>
+    <p id="score"></p>
+    <ul id="reasons"></ul>
+    <div class="imgs"><img id="orig" alt="X-ray"><img id="heat" alt="Model attention"></div>
+    <small>Heatmap = models paarkkura area (ensemble Grad-CAM). Disease boundary illa.</small>
+    <p>
+      Doctor review:
+      <button id="yesTb">Confirm TB</button>
+      <button id="noTb">Confirm Normal</button>
+      <a id="report" target="_blank">Printable report</a>
+      <span id="reviewMsg" class="muted"></span>
+    </p>
+  </div>
+</div>
+
+<div class="card">
+  <h3>History</h3>
+  <table><thead><tr><th>#</th><th>Time (UTC)</th><th>File</th><th>TB score</th><th>Result</th><th>Doctor</th></tr></thead>
+  <tbody id="rows"></tbody></table>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const cls = r => r.startsWith('TB') ? 'tb' : r.startsWith('Needs') ? 'review' : 'low';
+let current = null;
+
+async function health() {
+  const h = await (await fetch('/api/health')).json();
+  $('health').textContent = h.model_ready
+    ? `Models: ${h.models.join(' + ')} | validation AUC ${h.val_auc_ensemble.toFixed(3)}`
+    : 'Model ready illa. Train + calibrate pannunga.';
+}
+
+async function loadHistory() {
+  const rows = await (await fetch('/api/history')).json();
+  $('rows').replaceChildren(...rows.map(r => {
+    const tr = document.createElement('tr');
+    const doc = r.review_label === null ? '-' : (r.review_label ? 'TB' : 'Normal');
+    for (const v of [r.id, r.created, r.filename, (r.tb_score * 100).toFixed(1) + '%', r.result, doc]) {
+      tr.insertCell().textContent = v;
+    }
+    const a = document.createElement('a');
+    a.href = '/report/' + r.id; a.target = '_blank'; a.textContent = 'report';
+    tr.insertCell().append(a);
+    return tr;
+  }));
+}
+
+$('go').onclick = async () => {
+  const file = $('file').files[0];
+  if (!file) return;
+  $('go').disabled = true; $('go').textContent = 'Analyzing...';
+  $('out').hidden = true; $('reviewMsg').textContent = '';
+  try {
+    const body = new FormData();
+    body.append('image', file);
+    const res = await fetch('/api/analyze', {method: 'POST', body});
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.detail);
+    current = d.id;
+    $('badge').textContent = d.result;
+    $('badge').className = 'badge ' + cls(d.result);
+    const models = Object.entries(d.per_model).map(([k, v]) => `${k} ${(v * 100).toFixed(1)}%`).join(', ');
+    $('score').textContent = `Ensemble TB score ${(d.tb_score * 100).toFixed(1)}% | uncertainty ${d.uncertainty.toFixed(3)} | ${models}`;
+    $('reasons').replaceChildren(...d.reasons.map(t => Object.assign(document.createElement('li'), {textContent: t})));
+    $('orig').src = d.xray_url; $('heat').src = d.heatmap_url; $('report').href = d.report_url;
+    $('out').hidden = false;
+    loadHistory();
+  } catch (e) {
+    alert(e.message);
+  } finally {
+    $('go').disabled = false; $('go').textContent = 'Analyze';
+  }
+};
+
+async function sendReview(label) {
+  if (current === null) return;
+  const res = await fetch(`/api/scans/${current}/review`, {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({label, note: ''})
+  });
+  $('reviewMsg').textContent = res.ok ? 'Saved. Adutha retrain-la use aagum.' : 'Save aagala';
+  loadHistory();
+}
+$('yesTb').onclick = () => sendReview(1);
+$('noTb').onclick = () => sendReview(0);
+health(); loadHistory();
+</script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+{
+  "internal_test (Shenzhen)": {
+    "images": 101,
+    "tb_images": 51,
+    "roc_auc": 0.8941176470588236,
+    "roc_auc_95ci": [
+      0.8173780903665815,
+      0.9498179034325595
+    ],
+    "per_model_auc": {
+      "densenet121": 0.8960784313725491,
+      "efficientnetb0": 0.852156862745098
+    },
+    "flagged_uncertain": 23,
+    "at_low_threshold": {
+      "sensitivity": 0.9215686274509803,
+      "specificity": 0.62,
+      "tp": 47,
+      "fn": 4,
+      "tn": 31,
+      "fp": 19,
+      "sensitivity_95ci": [
+        0.8333333333333334,
+        0.9830508474576272
+      ],
+      "specificity_95ci": [
+        0.4870689655172414,
+        0.75
+      ]
+    },
+    "at_high_threshold": {
+      "sensitivity": 0.7450980392156863,
+      "specificity": 0.9,
+      "tp": 38,
+      "fn": 13,
+      "tn": 45,
+      "fp": 5,
+      "sensitivity_95ci": [
+        0.6226310272536687,
+        0.8600116279069767
+      ],
+      "specificity_95ci": [
+        0.8112505018065035,
+        0.9782724329324699
+      ]
+    }
+  }
+}

@@ -1,0 +1,26 @@
+# Environment
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.vscode/
+*.code-workspace
+
+# Datasets (license + size, never commit)
+CXR_png/
+external/
+feedback/
+
+# Runtime data (may contain patient scans)
+data/
+
+# Trained artifacts: attach to GitHub Releases instead
+models/*
+!models/roc.png
+!models/test_report.json
+!models/.gitkeep
+
+# OS
+.DS_Store
+Thumbs.db
